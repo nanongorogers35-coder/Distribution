@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Distribution Manager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f2f5f8;--card:#fff;--ink:#1c2833;--mut:#6b7785;--line:#e3e8ee;--blue:#0b5394;--bad:#c0392b;--ok:#1e8449;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12181f;--card:#1c242d;--ink:#e8edf2;--mut:#9aa7b4;--line:#2b3640;--blue:#4a90d9;--bad:#ff7b6b;--ok:#4cc38a}}
+:root[data-theme="dark"]{--bg:#12181f;--card:#1c242d;--ink:#e8edf2;--mut:#9aa7b4;--line:#2b3640;--blue:#4a90d9;--bad:#ff7b6b;--ok:#4cc38a}
+*{box-sizing:border-box}html,body{background:var(--bg);color:var(--ink);margin:0;font:16px system-ui,-apple-system,sans-serif}
+main{max-width:680px;margin:auto;padding:8px 14px 90px}h2{margin:10px 0}h3{margin:18px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut);margin:8px 0}
+input,select{font:inherit;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+.b{display:block;width:100%;background:var(--blue);color:#fff;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:600;margin:10px 0}.b.g{background:var(--card);color:var(--blue);border:1px solid var(--blue)}.b.s{width:auto;padding:6px 10px;margin:0;font-size:13px;background:var(--bad)}
+.c{background:var(--card);border-radius:12px;padding:12px;margin:8px 0;overflow-x:auto}.r{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}.r:last-child{border:0}
+.ln{background:var(--card);border-radius:12px;padding:10px;margin:8px 0}.t3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.t2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mut{color:var(--mut);font-size:13px}.bad{color:var(--bad)}.ok{color:var(--ok)}.tot{display:flex;justify-content:space-between;font-size:20px;padding:8px 2px}.big{font-size:22px;font-weight:700}
+#m{padding:11px;border-radius:10px;margin:8px 0;display:none;background:var(--card);border:1px solid var(--line)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;background:none;color:var(--mut);font:11px system-ui;padding:8px 0}nav button b{display:block;font-size:20px;font-weight:400}nav .on{color:var(--blue);font-weight:700}
+@media print{nav,#m,.b{display:none!important}main{max-width:none}}
+.cap{text-transform:capitalize}
+</style></head><body><main><div id="m"></div><div id="v"></div></main><nav id="nv"></nav>
+<script>
+const $=q=>document.querySelector(q),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fm=n=>Math.round(n||0).toLocaleString(),today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let CH={},AC={},db=null,adm=false,busy=false,ready=0,D={p:[],c:[],s:[],y:[],k:[],t:[],x:[],h:[]},ST={},B={},H={},T='sell',L=[{}],F={m:'cash',a:'',ref:'',c:''},R={mode:'day',v:today(),a:today(),b:today()},BY='';
+try{BY=localStorage.getItem('dmby')||''}catch(e){}
+const P=id=>D.p.find(p=>p.id==id),C=id=>D.c.find(c=>c.id==id),tot=s=>s.l.reduce((a,l)=>a+l.q*l.p,0),val=id=>$('#'+id).value;
+const msg=(t,k)=>{const m=$('#m');m.textContent=t;m.className=k||'';m.style.display='block';scrollTo(0,0)};
+function calc(){ST={};B={};H={};D.p.forEach(p=>ST[p.id]={f:0,e:0});
+D.k.forEach(k=>{const s=ST[k.pid];if(s){s.f+=k.f||0;s.e+=k.e||0}});
+D.s.filter(s=>!s.void).forEach(s=>{B[s.cid]=(B[s.cid]||0)+tot(s)-(s.pay?s.pay.a:0);H[s.cid]=H[s.cid]||{};s.l.forEach(l=>{const t=ST[l.pid];if(t){t.f-=l.q;t.e+=l.e}H[s.cid][l.pid]=(H[s.cid][l.pid]||0)+l.q-l.e})});
+D.y.forEach(y=>B[y.cid]=(B[y.cid]||0)-y.a);
+CH={};const nm=x=>(x||'—').trim().toLowerCase();
+D.s.filter(s=>!s.void&&s.pay&&s.pay.m=='cash').forEach(s=>CH[nm(s.by)]=(CH[nm(s.by)]||0)+s.pay.a);
+D.y.filter(y=>y.m=='cash').forEach(y=>CH[nm(y.by)]=(CH[nm(y.by)]||0)+y.a);
+D.h.forEach(h=>CH[nm(h.by)]=(CH[nm(h.by)]||0)-h.a);
+D.x.filter(x=>x.src=='hand').forEach(x=>CH[nm(x.by)]=(CH[nm(x.by)]||0)-x.a);
+AC={};D.k.filter(k=>k.c>0&&k.f>0).forEach(k=>{const a=AC[k.pid]=AC[k.pid]||{q:0,v:0};a.q+=k.f;a.v+=k.f*k.c})}
+const held=cid=>Object.entries(H[cid]||{}).filter(x=>x[1]).map(x=>x[1]+' '+(P(x[0])?.n||'?')).join(', ')||'none';
+const refUsed=(m,r)=>D.s.some(s=>!s.void&&s.pay&&s.pay.m==m&&s.pay.ref==r)||D.y.some(y=>y.m==m&&y.ref==r);
+const dp=l=>{const p=P(l.pid),c=C(F.c);return p?(c&&c.ty=='w'?p.w:p.r)||0:0};
+function ph(){document.querySelectorAll('.pr').forEach(e=>e.placeholder=dp(L[e.dataset.i])||'');let t=0;L.forEach(l=>t+=(+l.q||0)*(l.p!==undefined&&l.p!==''?+l.p:dp(l)));const e=$('#tt');if(e)e.textContent=fm(t)}
+const pOpts=()=>D.p.map(p=>`<option value="${p.id}">${esc(p.b+' '+p.n)}</option>`).join('');
+const row=(l,i)=>`<div class="ln"><select onchange="L[${i}].pid=this.value;ph()"><option value="">Product…</option>${D.p.map(p=>`<option value="${p.id}" ${l.pid==p.id?'selected':''}>${esc(p.b+' '+p.n)} (${ST[p.id]?.f??0} in stock)</option>`).join('')}</select>
+<div class="t3"><label>Qty<input type="number" inputmode="numeric" value="${esc(l.q)}" oninput="L[${i}].q=this.value;ph()"></label><label>Empties in<input type="number" inputmode="numeric" placeholder="= qty" value="${esc(l.e)}" oninput="L[${i}].e=this.value"></label><label>Price<input class="pr" data-i="${i}" type="number" inputmode="numeric" value="${esc(l.p)}" oninput="L[${i}].p=this.value;ph()"></label></div></div>`;
+const MN={cash:'Cash',mtn:'MTN MoMo',airtel:'Airtel Money',bank:'Bank'},mOpts=s=>Object.entries(MN).map(x=>`<option value="${x[0]}" ${s==x[0]?'selected':''}>${x[1]}</option>`).join('');
+const LIVE={
+sell(){return ''},
+stock(){return D.p.map(p=>{const s=ST[p.id]||{f:0,e:0};return `<div class="c"><div class="r"><b>${esc(p.b+' '+p.n)}</b><span class="${s.f<=(p.lo||0)?'bad':''}"><b>${s.f}</b> full · ${s.e} empty</span></div>
+<div class="t3"><label>Retail<input type="number" value="${p.r||0}" ${adm?'':'disabled'} onchange="upP('${p.id}','r',this.value)"></label><label>Wholesale<input type="number" value="${p.w||0}" ${adm?'':'disabled'} onchange="upP('${p.id}','w',this.value)"></label><label>Low at<input type="number" value="${p.lo||0}" ${adm?'':'disabled'} onchange="upP('${p.id}','lo',this.value)"></label></div></div>`}).join('')||'<p class="mut">No products yet.</p>'},
+money(){return `<h3>Cash held now</h3><div class="c">${Object.entries(CH).filter(x=>Math.abs(x[1])>0.5).map(x=>`<div class="r"><span class="cap">${esc(x[0])}</span><b class="${x[1]>0?'bad':''}">${fm(x[1])}</b></div>`).join('')||'<span class="ok">Nobody is holding cash</span>'}</div>
+<h3>Recent handovers</h3><div class="c">${[...D.h].sort((a,b)=>b.ts-a.ts).slice(0,8).map(h=>`<div class="r"><span class="cap">${esc(h.by)}<br><span class="mut">${h.t}${h.k=='trip'?' · trip close':''}</span></span><b>${fm(h.a)}</b></div>`).join('')||'<span class="mut">None yet</span>'}</div>
+<h3>Recent expenses</h3><div class="c">${[...D.x].sort((a,b)=>b.ts-a.ts).slice(0,8).map(x=>`<div class="r"><span>${esc(x.cat)}<br><span class="mut">${x.t} · ${esc(x.by)} · ${x.src=='hand'?'from cash held':'other money'} ${esc(x.n)}</span></span><b>${fm(x.a)}</b></div>`).join('')||'<span class="mut">None yet</span>'}</div>
+<h3>Recent payments</h3><div class="c">${[...D.y].sort((a,b)=>b.ts-a.ts).slice(0,15).map(y=>`<div class="r"><span>${esc(y.cn)}<br><span class="mut">${y.t} · ${MN[y.m]} ${esc(y.ref)} · ${esc(y.by)}</span></span><b>${fm(y.a)}</b></div>`).join('')||'<span class="mut">None yet</span>'}</div>`},
+cust(){return `<div class="c">${[...D.c].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<div class="r"><span>${esc(c.name)}<br><span class="mut">${esc(c.ph)} · ${c.ty=='w'?'wholesale':'retail'}${c.lim?' · limit '+fm(c.lim):''}<br>Bottles held: ${held(c.id)}</span></span><b class="${(B[c.id]||0)>0?'bad':''}">${fm(B[c.id])}</b></div>`).join('')||'<span class="mut">None yet</span>'}</div>`},
+trip(){const ts=[...D.t].sort((a,b)=>(a.closed-b.closed)||b.ts-a.ts).slice(0,12);return ts.map(t=>{const u=tsum(t),ids=Object.keys(t.out||{});
+const rows=ids.map(id=>{const p=P(id),o=t.out[id],s=u.sold[id]||0,ee=u.emp[id]||0,fb=(t.rb||{})[id]||0,eb=(t.re||{})[id]||0;
+return `<div class="r"><span>${esc(p?p.b+' '+p.n:'?')}<br><span class="mut">Out ${o} · sold ${s} · full back should be ${o-s}${t.closed?` · counted ${fb}`:''}<br>Empties should be ${ee}${t.closed?` · counted ${eb}`:''}</span></span>${t.closed&&(fb!=o-s||eb!=ee)?'<b class="bad">Check</b>':''}</div>`}).join('');
+const cf=t.closed?`<div class="r"><span>Cash handed in</span><b class="${t.hc<u.cash?'bad':''}">${fm(t.hc)}</b></div>`:`<h3>Close trip (count everything)</h3>${ids.map(id=>`<div class="t2"><label>${esc(P(id)?.n||'?')} full back<input class="tb" data-t="${t.id}" data-p="${id}" type="number" inputmode="numeric"></label><label>Empties back<input class="te" data-t="${t.id}" data-p="${id}" type="number" inputmode="numeric"></label></div>`).join('')}<label>Cash handed to owner<input id="hc${t.id}" type="number" inputmode="numeric"></label><button class="b" onclick="closeT('${t.id}')">Close trip</button>`;
+return `<div class="c"><div class="r"><span><b class="cap">${esc(t.dr)}</b> · ${t.t}${t.rt?' · '+esc(t.rt):''}</span><b class="${t.closed?'ok':'bad'}">${t.closed?'Closed':'OPEN'}</b></div>${rows}<div class="r"><span>Sales on trip (${u.ss.length})</span><b>${fm(u.sales)}</b></div><div class="r"><span>Cash · other payments · credit</span><span>${fm(u.cash)} · ${fm(u.oth)} · ${fm(u.cr)}</span></div>${cf}<button class="b g" onclick="print()">Print trip sheet</button></div>`}).join('')||'<p class="mut">No trips yet.</p>'},
+rep(){const [a,b]=rng(),ss=D.s.filter(s=>!s.void&&s.t>=a&&s.t<=b),ys=D.y.filter(y=>y.t>=a&&y.t<=b),
+pays=[...ss.filter(s=>s.pay).map(s=>({...s.pay,by:s.by,t:s.t})),...ys],sum=(x,f)=>x.reduce((q,i)=>q+f(i),0);
+const grp=(arr,k,f)=>{const o={};arr.forEach(i=>o[k(i)]=(o[k(i)]||0)+f(i));return Object.entries(o)};
+const bm=grp(pays,p=>p.m,p=>p.a),cash=grp(pays.filter(p=>p.m=='cash'),p=>p.by||'—',p=>p.a);
+const bp=D.p.map(p=>{let q=0,e=0,v=0;ss.forEach(s=>s.l.forEach(l=>{if(l.pid==p.id){q+=l.q;e+=l.e;v+=l.q*l.p}}));return {p,q,e,v}}).filter(x=>x.q);
+const bc=grp(ss,s=>s.cn,tot).sort((x,y)=>y[1]-x[1]).slice(0,5),key=t=>R.mode=='year'?t.slice(0,7):t;
+const days={};ss.forEach(s=>{const d=days[key(s.t)]=days[key(s.t)]||{s:0,c:0};d.s+=tot(s)});pays.forEach(p=>{const d=days[key(p.t)]=days[key(p.t)]||{s:0,c:0};d.c+=p.a});
+const debt=D.c.filter(c=>(B[c.id]||0)>0).sort((x,y)=>B[y.id]-B[x.id]),low=D.p.filter(p=>(ST[p.id]?.f||0)<=(p.lo||0));
+const xs=D.x.filter(x=>x.t>=a&&x.t<=b),ex=sum(xs,x=>x.a),miss=new Set();let cg=0;
+ss.forEach(s=>s.l.forEach(l=>{const c=AC[l.pid];if(c)cg+=l.q*c.v/c.q;else miss.add(l.pid)}));
+const gp=sum(ss,tot)-cg,xc=grp(xs,x=>x.cat,x=>x.a);
+return `<h3>Profit on sales in this period</h3><div class="c"><div class="r"><span>Sales</span><b>${fm(sum(ss,tot))}</b></div><div class="r"><span>Cost of bottles sold</span><b>− ${fm(cg)}</b></div><div class="r"><span>Gross profit</span><b>${fm(gp)}</b></div><div class="r"><span>Expenses</span><b>− ${fm(ex)}</b></div>${xc.map(x=>`<div class="r mut"><span>· ${esc(x[0])}</span><span>${fm(x[1])}</span></div>`).join('')}<div class="r"><span><b>Net profit</b></span><b class="big ${gp-ex<0?'bad':'ok'}">${fm(gp-ex)}</b></div>${miss.size?`<p class="mut bad">Cost missing for: ${[...miss].map(id=>esc(P(id)?.n||'?')).join(', ')}. Enter Unit cost when receiving stock, or profit is overstated.</p>`:''}</div>
+<h3>Cash held now (not yet handed over)</h3><div class="c">${Object.entries(CH).filter(x=>Math.abs(x[1])>0.5).map(x=>`<div class="r"><span class="cap">${esc(x[0])}</span><b class="${x[1]>0?'bad':''}">${fm(x[1])}</b></div>`).join('')||'<span class="ok">Nobody is holding cash</span>'}</div>
+<div class="t2"><div class="c"><span class="mut">Sales</span><div class="big">${fm(sum(ss,tot))}</div><span class="mut">${ss.length} invoices</span></div><div class="c"><span class="mut">Collected</span><div class="big">${fm(sum(pays,p=>p.a))}</div><span class="mut">${fm(sum(ss,tot)-sum(ss,s=>s.pay?s.pay.a:0))} left on credit</span></div></div>
+<h3>Collected by method</h3><div class="c">${bm.map(x=>`<div class="r"><span>${MN[x[0]]}</span><b>${fm(x[1])}</b></div>`).join('')||'<span class="mut">Nothing</span>'}</div>
+<h3>Cash collected in this period</h3><div class="c">${cash.map(x=>`<div class="r"><span>${esc(x[0])}</span><b>${fm(x[1])}</b></div>`).join('')||'<span class="mut">Nothing</span>'}</div>
+<h3>By product</h3><div class="c">${bp.map(x=>`<div class="r"><span>${esc(x.p.b+' '+x.p.n)}<br><span class="mut">${x.q} sold · ${x.e} empties back</span></span><b>${fm(x.v)}</b></div>`).join('')||'<span class="mut">No sales</span>'}</div>
+<h3>${R.mode=='year'?'By month':'By day'}</h3><div class="c">${Object.keys(days).sort().map(k=>`<div class="r"><span>${k}</span><span>${fm(days[k].s)} sold · <b>${fm(days[k].c)}</b> in</span></div>`).join('')||'<span class="mut">No activity</span>'}</div>
+<h3>Top customers</h3><div class="c">${bc.map(x=>`<div class="r"><span>${esc(x[0])}</span><b>${fm(x[1])}</b></div>`).join('')||'<span class="mut">None</span>'}</div>
+<h3>Debtors now · ${fm(sum(debt,c=>B[c.id]))}</h3><div class="c">${debt.map(c=>`<div class="r"><span>${esc(c.name)}</span><b class="bad">${fm(B[c.id])}</b></div>`).join('')||'<span class="ok">Nobody owes you</span>'}</div>
+<h3>Low stock now</h3><div class="c">${low.map(p=>`<div class="r"><span>${esc(p.b+' '+p.n)}</span><b class="bad">${ST[p.id]?.f||0}</b></div>`).join('')||'<span class="ok">All fine</span>'}</div>
+<h3>Invoices in this period</h3><div class="c">${[...ss].sort((x,y)=>y.ts-x.ts).slice(0,40).map(s=>`<div class="r"><span>${esc(s.cn)}<br><span class="mut">${s.t} · ${esc(s.by)} · paid ${fm(s.pay?s.pay.a:0)}</span></span><span><b>${fm(tot(s))}</b>${adm?`<br><button class="b s" onclick="voidS('${s.id}')">Void</button>`:''}</span></div>`).join('')||'<span class="mut">None</span>'}</div>`}};
+function rng(){const v=R.v;return R.mode=='day'?[v,v]:R.mode=='month'?[v+'-01',v+'-31']:R.mode=='year'?[v+'-01-01',v+'-12-31']:[R.a,R.b]}
+function shift(n){const v=R.v;if(R.mode=='day'){const d=new Date(v+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);R.v=d.toISOString().slice(0,10)}
+else if(R.mode=='month'){const d=new Date(v+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);R.v=d.toISOString().slice(0,7)}else if(R.mode=='year')R.v=String(+v+n);go('rep')}
+function setMode(m){R.mode=m;R.v=m=='month'?today().slice(0,7):m=='year'?today().slice(0,4):today();go('rep')}
+const pages={
+sell(){return `<h2>New sale</h2><label>Your name (shown on your sales and cash)<input value="${esc(BY)}" oninput="BY=this.value;try{localStorage.setItem('dmby',BY)}catch(e){}"></label>
+<label>Customer<select onchange="F.c=this.value;ph()"><option value="">Choose…</option>${D.c.map(c=>`<option value="${c.id}" ${F.c==c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>${D.c.length?'':'<p class="mut">Add the first customer in the Clients tab.</p>'}
+${tripSel()}
+${L.map(row).join('')}<button class="b g" onclick="L.push({});go('sell')">+ Add product</button><div class="tot">Total <b id="tt">0</b></div>
+<h3>Payment received now</h3><label>Method<select onchange="F.m=this.value">${mOpts(F.m)}</select></label>
+<label>Amount (empty = credit)<input type="number" inputmode="numeric" value="${esc(F.a)}" oninput="F.a=this.value"></label><label>Transaction ID / bank ref (not for cash)<input value="${esc(F.ref)}" oninput="F.ref=this.value"></label>
+<button class="b" onclick="doSale()">Confirm sale</button>`},
+stock(){return `<h2>Stock</h2><div id="live"></div><h3>Receive stock from supplier</h3><label>Product<select id="rp">${pOpts()}</select></label>
+<div class="t3"><label>Full in<input id="rq" type="number" inputmode="numeric"></label><label>Empties back<input id="re" type="number" inputmode="numeric"></label><label>Unit cost<input id="rc" type="number" inputmode="numeric"></label></div><button class="b" onclick="recv()">Add to stock</button>
+<h3>Fix a count (damage, recount)</h3><label>Product<select id="ap">${pOpts()}</select></label><div class="t2"><label>Full ±<input id="af" type="number"></label><label>Empty ±<input id="ae" type="number"></label></div><button class="b g" onclick="adj()">Apply</button>
+${adm?`<h3>Add a product (owner/editor)</h3><div class="t3"><label>Brand<input id="nb"></label><label>Name<input id="nn"></label><label>Retail<input id="nr" type="number"></label></div><button class="b g" onclick="addP()">Add product</button>`:''}`},
+money(){return `<h2>Customer payment</h2><label>Customer<select id="yc">${D.c.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>
+<label>Method<select id="ym">${mOpts('cash')}</select></label><label>Amount<input id="ya" type="number" inputmode="numeric"></label><label>Transaction ID / bank ref<input id="yr"></label><button class="b" onclick="pay()">Record payment</button>
+<h3>Hand cash to owner</h3><datalist id="nl">${names().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+<label>Who is handing over<input id="hn" list="nl" value="${esc(BY)}"></label><label>Amount<input id="ha" type="number" inputmode="numeric"></label><button class="b" onclick="hand()">Record handover</button>
+<h3>Add expense</h3><label>Category<select id="xc">${['Fuel','Transport','Wages','Airtime & data','Repairs','Rent','Packaging','Other'].map(x=>`<option>${x}</option>`).join('')}</select></label>
+<div class="t2"><label>Amount<input id="xa" type="number" inputmode="numeric"></label><label>Paid from<select id="xs"><option value="hand">Cash I collected</option><option value="own">Other money</option></select></label></div>
+<label>Note<input id="xn"></label><button class="b" onclick="expn()">Save expense</button><div id="live"></div>`},
+cust(){return `<h2>Clients</h2><div id="live"></div><h3>Add customer</h3><label>Name<input id="cn"></label><label>Phone<input id="cp" inputmode="tel"></label><div class="t2"><label>Type<select id="ct"><option value="r">Retail</option><option value="w">Wholesale</option></select></label><label>Credit limit<input id="cl" type="number" placeholder="0 = none"></label></div><button class="b" onclick="addC()">Save customer</button>`},
+trip(){return `<h2>Trips</h2><div id="live"></div><h3>Load a new trip</h3><label>Driver<input id="td" list="nl" value="${esc(BY)}"></label><datalist id="nl">${names().map(n=>`<option value="${esc(n)}">`).join('')}</datalist><label>Vehicle / route<input id="tr"></label>
+${D.p.map(p=>`<label>${esc(p.b+' '+p.n)} loaded<input class="to" data-p="${p.id}" type="number" inputmode="numeric" placeholder="0"></label>`).join('')}<button class="b" onclick="newT()">Start trip</button>${syncBox()}`},
+rep(){const m=R.mode,inp=m=='day'?`<input type="date" value="${R.v}" onchange="R.v=this.value;go('rep')">`:m=='month'?`<input type="month" value="${R.v}" onchange="R.v=this.value;go('rep')">`:m=='year'?`<input type="number" value="${R.v}" onchange="R.v=this.value;go('rep')">`:`<div class="t2"><input type="date" value="${R.a}" onchange="R.a=this.value;go('rep')"><input type="date" value="${R.b}" onchange="R.b=this.value;go('rep')"></div>`;
+return `<h2>Dashboard</h2><select onchange="setMode(this.value)">${[['day','Day'],['month','Month'],['year','Year'],['custom','Custom range']].map(x=>`<option value="${x[0]}" ${m==x[0]?'selected':''}>${x[1]}</option>`).join('')}</select>
+<div style="display:flex;gap:8px;margin:8px 0">${m!='custom'?'<button class="b g" style="margin:0;width:56px" onclick="shift(-1)">‹</button>':''}<div style="flex:1">${inp}</div>${m!='custom'?'<button class="b g" style="margin:0;width:56px" onclick="shift(1)">›</button>':''}</div><div id="live"></div>${syncBox()}`}};
+function upd(){calc();const e=$('#live');if(e)e.innerHTML=LIVE[T]();else if(T=='sell'&&!document.activeElement?.closest('#v'))go('sell',1)}
+function go(t,k){T=t;if(!k)$('#m').style.display='none';$('#v').innerHTML=pages[t]();$('#nv').innerHTML=[['sell','➕','Sell'],['trip','🚚','Trips'],['stock','📦','Stock'],['money','💵','Money'],['cust','👥','Clients'],['rep','📊','Report']].map(x=>`<button class="${T==x[0]?'on':''}" onclick="go('${x[0]}')"><b>${x[1]}</b>${x[2]}</button>`).join('');const e=$('#live');if(e)e.innerHTML=LIVE[t]();ph()}
+async function W(fn,ok,t){if(!db)return msg('Not connected yet. Check your internet and try again.','bad');if(busy)return;busy=true;try{await fn();if(t)go(t);msg(ok,'ok')}catch(e){msg(e.code=='invalid_argument'?'You can only view this app. Ask the owner to make you a Contributor.':'Could not save: '+(e.message||e.code),'bad')}busy=false}
+const stamp=()=>({t:today(),ts:Date.now(),by:BY.trim()});
+function doSale(){if(!BY.trim())return msg('Type your name first so cash can be tracked.','bad');const c=C(F.c);if(!c)return msg('Choose a customer first.','bad');
+const ls=L.filter(l=>l.pid&&+l.q>0).map(l=>{const q=+l.q;return{pid:l.pid,q,e:l.e===undefined||l.e===''?q:+l.e,p:l.p!==undefined&&l.p!==''?+l.p:dp(l)}});
+if(!ls.length)return msg('Add at least one product with a quantity.','bad');
+const need={};ls.forEach(l=>need[l.pid]=(need[l.pid]||0)+l.q);for(const id in need)if((ST[id]?.f||0)<need[id])return msg('Not enough stock of '+P(id).b+' '+P(id).n+': only '+(ST[id]?.f||0)+' full.','bad');
+const s={...stamp(),cid:c.id,cn:c.name,l:ls,tid:F.tid||''},T0=tot(s),a=+F.a||0,ref=F.ref.trim();
+if(a>0&&F.m!='cash'&&!ref)return msg('Enter the transaction ID or bank reference.','bad');
+if(ref&&refUsed(F.m,ref))return msg('That reference was already recorded.','bad');
+if(c.lim&&(B[c.id]||0)+T0-a>c.lim)return msg('Credit limit of '+fm(c.lim)+' would be exceeded.','bad');
+if(a>0)s.pay={m:F.m,a,ref};
+W(()=>db.collection('sales').add(s),'Sale saved: total '+fm(T0)+', paid '+fm(a)+', balance '+fm(T0-a)+'.').then(()=>{if(!$('#m').classList.contains('bad')){L=[{}];F={m:'cash',a:'',ref:'',c:''};go('sell');msg('Sale saved: total '+fm(T0)+', paid '+fm(a)+', balance '+fm(T0-a)+'.','ok')}})}
+const recv=()=>{const q=+val('rq'),e=+val('re')||0;if(!q)return msg('Enter the number of full bottles received.','bad');W(()=>db.collection('stock').add({...stamp(),pid:val('rp'),f:q,e:-e,c:+val('rc')||0,k:'recv'}),'Stock received.','stock')};
+const adj=()=>{const f=+val('af')||0,e=+val('ae')||0;if(!f&&!e)return msg('Enter a change.','bad');W(()=>db.collection('stock').add({...stamp(),pid:val('ap'),f,e,k:'adj'}),'Stock adjusted.','stock')};
+const upP=(id,k,v)=>W(()=>db.doc('products/'+id).update({[k]:+v||0,u:Date.now()}),'Saved.');
+const addP=()=>{const b=val('nb').trim(),n=val('nn').trim();if(!b||!n)return msg('Brand and name are required.','bad');W(()=>db.collection('products').add({b,n,r:+val('nr')||0,w:0,lo:5}),'Product added.','stock')};
+const addC=()=>{const n=val('cn').trim();if(!n)return msg('Enter a name.','bad');W(()=>db.collection('customers').add({name:n,ph:val('cp'),ty:val('ct'),lim:+val('cl')||0}),'Customer saved.','cust')};
+const pay=()=>{const c=C(val('yc')),a=+val('ya'),m=val('ym'),ref=val('yr').trim();if(!c||a<=0)return msg('Choose a customer and enter an amount.','bad');if(m!='cash'&&!ref)return msg('Enter the transaction ID or bank reference.','bad');if(ref&&refUsed(m,ref))return msg('That reference was already recorded.','bad');W(()=>db.collection('payments').add({...stamp(),cid:c.id,cn:c.name,m,a,ref}),'Payment recorded.','money')};
+const voidS=id=>W(()=>db.doc('sales/'+id).update({void:true}),'Sale voided and stock returned.');
+const names=()=>[...new Set([...D.s.map(s=>s.by),...D.y.map(y=>y.by),...D.h.map(h=>h.by),...D.t.map(t=>t.dr)].filter(Boolean))];
+function tripSel(){const o=D.t.filter(t=>!t.closed);if(F.tid===undefined){const m=o.find(t=>(t.dr||'').toLowerCase()==BY.trim().toLowerCase());F.tid=m?m.id:''}
+return `<label>Trip (when selling from the truck)<select onchange="F.tid=this.value"><option value="">Shop / no trip</option>${o.map(t=>`<option value="${t.id}" ${F.tid==t.id?'selected':''}>${esc(t.dr)} · ${t.t}${t.rt?' · '+esc(t.rt):''}</option>`).join('')}</select></label>`}
+const hand=()=>{const n=val('hn').trim(),a=+val('ha');if(!n||a<=0)return msg('Enter the name and amount.','bad');W(()=>db.collection('handovers').add({t:today(),ts:Date.now(),by:n,a,k:'cash'}),'Handover recorded.','money')};
+const expn=()=>{const a=+val('xa'),s=val('xs');if(a<=0)return msg('Enter the amount.','bad');if(s=='hand'&&!BY.trim())return msg('Type your name on the Sell tab first.','bad');W(()=>db.collection('expenses').add({...stamp(),cat:val('xc'),n:val('xn'),a,src:s}),'Expense saved.','money')};
+const tsum=t=>{const ss=D.s.filter(s=>!s.void&&s.tid==t.id),sold={},emp={};let sales=0,cash=0,oth=0,cr=0;ss.forEach(s=>{const pa=s.pay?s.pay.a:0;sales+=tot(s);if(s.pay&&s.pay.m=='cash')cash+=pa;else oth+=pa;cr+=tot(s)-pa;s.l.forEach(l=>{sold[l.pid]=(sold[l.pid]||0)+l.q;emp[l.pid]=(emp[l.pid]||0)+l.e})});return{ss,sold,emp,sales,cash,oth,cr}};
+const newT=()=>{const dr=val('td').trim(),o={};document.querySelectorAll('.to').forEach(e=>{if(+e.value>0)o[e.dataset.p]=+e.value});if(!dr)return msg('Enter the driver name.','bad');if(!Object.keys(o).length)return msg('Enter what is loaded.','bad');for(const id in o)if((ST[id]?.f||0)<o[id])return msg('Not enough stock of '+P(id).n+': only '+(ST[id]?.f||0)+' full.','bad');W(()=>db.collection('trips').add({...stamp(),dr,rt:val('tr').trim(),out:o,closed:false}),'Trip started. Pick it on the Sell tab so sales link to it.','trip')};
+function closeT(id){const rb={},re={};let bad=0;document.querySelectorAll('.tb[data-t="'+id+'"]').forEach(e=>{if(e.value==='')bad=1;rb[e.dataset.p]=+e.value||0});document.querySelectorAll('.te[data-t="'+id+'"]').forEach(e=>{if(e.value==='')bad=1;re[e.dataset.p]=+e.value||0});const hv=val('hc'+id);if(bad||hv==='')return msg('Fill in every count and the cash handed in (0 if none).','bad');const t=D.t.find(x=>x.id==id),hc=+hv;
+W(async()=>{await db.doc('trips/'+id).update({closed:true,rb,re,hc,ct:today()});if(hc>0)await db.collection('handovers').add({t:today(),ts:Date.now(),by:t.dr,a:hc,k:'trip',tid:id})},'Trip closed.','trip')}
+const syncBox=()=>`<h3>Share & backup data</h3><div class="c"><p class="mut">Data is saved on this phone only. To combine phones: tap Send on one phone, then Import on the other and pick the file. Do this daily, it is also your backup.</p><button class="b" onclick="expD()">Send / save data file</button><label>Import data file<input type="file" accept=".json,application/json" onchange="impD(this)"></label></div>`;
+async function expD(){const f=new File([JSON.stringify(S.raw())],'distribution-data-'+today()+'.json',{type:'application/json'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Distribution data'});return}}catch(e){if(e.name=='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
+function impD(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{msg('Imported '+S.merge(JSON.parse(r.result))+' new records.','ok')}catch(e){msg('That file could not be read.','bad')}};r.readAsText(f)}
+const CN=['products','customers','sales','payments','stock','trips','expenses','handovers'],K=['p','c','s','y','k','t','x','h'];
+const S=(()=>{let d={},warned=0;try{d=JSON.parse(localStorage.getItem('dmdata')||'{}')}catch(e){}
+if(!d.products||!Object.keys(d.products).length)d.products={p1:{b:'Jibu',n:'20L with tap',r:0,w:0,lo:5},p2:{b:'Jibu',n:'18.9L jumbo',r:0,w:0,lo:5},p3:{b:'Jibu',n:'5L',r:0,w:0,lo:5},p4:{b:'Nivanna',n:'Jumbo',r:0,w:0,lo:5},p5:{b:'Halal',n:'Jumbo',r:0,w:0,lo:5}};
+const ls={},save=()=>{try{localStorage.setItem('dmdata',JSON.stringify(d))}catch(e){if(!warned){warned=1;msg('This browser cannot save data. Use a normal (not private) tab and keep sending the data file as backup.','bad')}}},uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),fire=n=>(ls[n]||[]).forEach(f=>f()),snap=n=>({docs:Object.entries(d[n]||{}).map(([id,v])=>({id,data:()=>v}))});
+return{raw:()=>d,
+collection:n=>({add:async o=>{const id=uid();(d[n]=d[n]||{})[id]=o;save();fire(n);return{id}},onSnapshot:f=>{(ls[n]=ls[n]||[]).push(()=>f(snap(n)));f(snap(n))}}),
+doc:p=>{const[n,id]=p.split('/');return{update:async o=>{Object.assign(d[n][id],o);save();fire(n)}}},
+merge:o=>{let n=0;for(const c of CN){const s=o[c]||{};d[c]=d[c]||{};for(const id in s){const a=d[c][id],b=s[id];if(!a){d[c][id]=b;n++}else if(c=='sales'&&b.void&&!a.void){a.void=true;n++}else if(c=='trips'&&b.closed&&!a.closed){d[c][id]=b;n++}else if(c=='products'&&(b.u||0)>(a.u||0)){d[c][id]=b;n++}}}save();CN.forEach(fire);return n}}})();
+db=S;adm=true;CN.forEach((n,i)=>db.collection(n).onSnapshot(sn=>{D[K[i]]=sn.docs.map(d=>({id:d.id,...d.data()}));if(ready!=255){ready|=1<<i;if(ready!=255)return}upd()}));
+go('sell');
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+const firebaseConfig={apiKey:"AIzaSyBEM--qAj4CAFIiG4A8wM_2ew7YQVm7ie8",authDomain:"distribution-manager-d8ff8.firebaseapp.com",projectId:"distribution-manager-d8ff8",storageBucket:"distribution-manager-d8ff8.firebasestorage.app",messagingSenderId:"199459722690",appId:"1:199459722690:web:634ce3511cce7c76e6725b"};
+if(typeof firebase==='undefined'){db=null;msg('Could not load the cloud connection. Check your internet and reload.','bad');return}
+firebase.initializeApp(firebaseConfig);
+const fdb=firebase.firestore();
+fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+db=fdb;adm=true;
+K.forEach(k=>D[k]=[]);ready=0;
+CN.forEach((n,i)=>fdb.collection(n).onSnapshot(sn=>{D[K[i]]=sn.docs.map(d=>({id:d.id,...d.data()}));if(ready!=255){ready|=1<<i;if(ready!=255)return}upd()},e=>msg('Cannot read '+n+': '+e.code,'bad')));
+fdb.collection('products').get({source:'server'}).then(s=>{if(!s.empty)return;const b=fdb.batch();[['p1','Jibu','20L with tap'],['p2','Jibu','18.9L jumbo'],['p3','Jibu','5L'],['p4','Nivanna','Jumbo'],['p5','Halal','Jumbo']].forEach(x=>b.set(fdb.collection('products').doc(x[0]),{b:x[1],n:x[2],r:0,w:0,lo:5}));return b.commit()}).catch(()=>{});
+W=async function(fn,ok,t){if(!db)return msg('Not connected yet. Check your internet and try again.','bad');if(busy)return;busy=true;try{await Promise.race([fn(),new Promise(r=>setTimeout(r,2500))]);if(t)go(t);msg(ok,'ok')}catch(e){msg('Could not save: '+(e.message||e.code),'bad')}busy=false};
+expD=async function(){const o={};CN.forEach((n,i)=>{o[n]={};D[K[i]].forEach(r=>{const x={...r};delete x.id;o[n][r.id]=x})});const f=new File([JSON.stringify(o)],'distribution-data-'+today()+'.json',{type:'application/json'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Distribution data'});return}}catch(e){if(e.name=='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()};
+async function upl(o){let n=0,b=fdb.batch(),c=0;const jobs=[];CN.forEach((name,i)=>{const have=new Set(D[K[i]].map(r=>r.id)),s=o[name]||{};Object.keys(s).forEach(id=>{if(have.has(id))return;b.set(fdb.collection(name).doc(id),s[id]);n++;if(++c==400){jobs.push(b.commit());b=fdb.batch();c=0}})});if(c)jobs.push(b.commit());try{await Promise.race([Promise.all(jobs),new Promise(r=>setTimeout(r,4000))]);msg('Uploaded '+n+' new records.','ok')}catch(e){msg('Upload failed: '+(e.message||e.code),'bad')}}
+impD=function(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{upl(JSON.parse(r.result))}catch(e){msg('That file could not be read.','bad')}};r.readAsText(f)};
+const og=go;
+go=function(t,k){og(t,k);document.querySelectorAll('#v .c').forEach(c=>{const p=c.querySelector('p.mut');if(p&&p.textContent.startsWith('Data is saved')){p.textContent='Data now syncs through the cloud between phones. Use Send to keep a backup file.';if(!c.querySelector('.lu')){const b=document.createElement('button');b.className='b g lu';b.textContent='Upload data already on this phone';b.onclick=()=>{try{upl(JSON.parse(localStorage.getItem('dmdata')||'{}'))}catch(e){msg('Nothing to upload.','bad')}};c.appendChild(b)}}})};
+})();
+</script></body></html>
